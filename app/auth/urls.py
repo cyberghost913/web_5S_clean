@@ -1,35 +1,22 @@
 from fastapi import APIRouter, Depends, Request
-from .schemas import User, TokenPayload, RefreshTokenRequest, SessionInfo
+from .schemas import User, RefreshTokenRequest, SessionInfo
 from .models import Session as DBSession
 from ..users.models import User as DBUser
-from .security import ACCESS_TOKEN_LIFETIME, TOKEN_SECRET, TOKEN_ALGORITHM, validate_credentials
+from .security import validate_credentials
 from datetime import datetime, timezone, timedelta
-from fastapi.encoders import jsonable_encoder
 from typing import Annotated
 from fastapi.security import OAuth2PasswordRequestForm
+from .github import github_router
 from .schemas import AccessToken
 from ..database import SessionDep
 from sqlalchemy import select
 from .depends import get_oauth_user
 from .models import Session
 from fastapi import status, HTTPException
-import jwt
-from .utils import hash_password, create_refresh_token
+from .utils import hash_password, create_refresh_token, create_access_token
 
 router = APIRouter()
-
-
-def create_access_token(username: str, is_admin: bool, is_active: bool, id: int) -> str:
-    payload = TokenPayload(
-        username=username,
-        is_admin=is_admin,
-        is_active=is_active,
-        id=id,
-        iat=datetime.now(timezone.utc),
-        exp=datetime.now(timezone.utc) + timedelta(minutes=ACCESS_TOKEN_LIFETIME)
-    )
-    payload_dict = payload.model_dump(mode='json')
-    return jwt.encode(jsonable_encoder(payload_dict), TOKEN_SECRET, algorithm=TOKEN_ALGORITHM)
+router.include_router(github_router, prefix="/github")
 
 @router.post("/login")
 async def init_session(request: Request, db: SessionDep, form_data: Annotated[OAuth2PasswordRequestForm, Depends()]) -> AccessToken:

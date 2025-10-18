@@ -4,6 +4,10 @@ from .news.urls import router as news_router
 from .comments.urls import router as comments_router
 from .auth.urls import router as auth_router
 
+import os
+from dotenv import load_dotenv
+load_dotenv()
+
 app = FastAPI()
 
 app.include_router(users_router, prefix="/users")
