@@ -2,11 +2,10 @@ from pydantic import BaseModel
 
 class CommentBase(BaseModel):
     text: str
-    news_id: int
-    author_id: int
 
 class CommentCreate(CommentBase):
-    pass 
+    news_id: int
 
-class CommentRead(CommentBase):
+class CommentRead(CommentCreate):
     id: int
+    author_id: int
