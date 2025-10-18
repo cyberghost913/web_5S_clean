@@ -16,6 +16,7 @@ from fastapi import status, HTTPException
 from .utils import hash_password, create_refresh_token, create_access_token
 
 router = APIRouter()
+
 router.include_router(github_router, prefix="/github")
 
 @router.post("/login")
