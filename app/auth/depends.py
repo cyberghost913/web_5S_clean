@@ -1,14 +1,48 @@
 from fastapi import Depends, HTTPException, status
-from fastapi.security import OAuth2PasswordBearer
+from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 from ..users.models import User as DBUser
-from .schemas import User
-from .security import TOKEN_SECRET, TOKEN_ALGORITHM
+from .schemas import User, RefreshTokenRequest
+from .models import Session as DBSession
+from datetime import datetime, timezone
+from .security import TOKEN_SECRET, TOKEN_ALGORITHM, validate_credentials
 from ..database import SessionDep
 from typing import Annotated
 from sqlalchemy import select
 import jwt
 
 oauth = OAuth2PasswordBearer(tokenUrl="login")
+
+async def check_password(
+        form_data: Annotated[OAuth2PasswordRequestForm, Depends()],
+        db: SessionDep):
+    result = await db.execute(select(DBUser).where(DBUser.username == form_data.username))
+    user = result.scalar_one_or_none()
+    if not user:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid username or password"
+        )
+    if not validate_credentials(form_data.password, user.password):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid username or password"
+        )
+    return user
+
+async def check_refresh_token(
+        db:SessionDep,
+        token_request: RefreshTokenRequest):
+    db_session = await db.execute(select(DBSession).where(DBSession.token == token_request.refresh_token))
+    db_session = db_session.scalar_one_or_none()
+    if not db_session or db_session.expires_at < datetime.now(timezone.utc).replace(tzinfo=None):
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid refresh token")
+
+    user = await db.execute(select(DBUser).where(DBUser.id == db_session.user_id))
+    user = user.scalar_one_or_none()
+    if not user:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="User not found")
+    await db.delete(db_session)
+    return user
 
 async def get_oauth_user(
     token: Annotated[str, Depends(oauth)],
