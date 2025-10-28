@@ -1,33 +1,32 @@
-from fastapi import APIRouter
-from sqlalchemy import select, update, delete
-from ..database import SessionDep
+from fastapi import APIRouter, Depends
+from .service import UsersService, get_users_service
 from .models import User
 from .schemas import UserCreate, UserRead
+from ..auth.depends import get_oauth_admin, get_oauth_user
+from typing import Annotated
 
 router = APIRouter()
 
-@router.post("/", response_model=UserRead)
-async def create_user(user: UserCreate, db: SessionDep):
-    new_user = User(**user.model_dump())
-    db.add(new_user)
-    await db.commit()
-    await db.refresh(new_user)
-    return new_user
-
 @router.get("/", response_model=list[UserRead])
-async def get_users(db: SessionDep):
-    users = await db.execute(select(User))
-    return users.scalars().all()
+async def get_users(_: Annotated[User, Depends(get_oauth_admin)],
+                    service: UsersService = Depends(get_users_service)):
+    return await service.get_users()
+
+@router.get("/{user_id}", response_model=UserRead)
+async def get_user(user_id: int,
+                   current_user: User = Depends(get_oauth_user),
+                   service: UsersService = Depends(get_users_service)):
+    return await service.get_user(user_id, current_user)
 
 @router.put("/{user_id}", response_model=UserRead)
-async def edit_user(user_id: int, user_data: UserCreate, db:SessionDep):
-    await db.execute(update(User).where(User.id == user_id).values(**user_data.model_dump()))
-    await db.commit()
-    result = await db.execute(select(User).where(User.id == user_id))
-    return result.scalar_one()
+async def edit_user(user_id: int,
+                    user_data: UserCreate,
+                    current_user: User = Depends(get_oauth_user),
+                    service: UsersService = Depends(get_users_service)):
+    return await service.edit_user(user_id, user_data, current_user)
 
 @router.delete("/{user_id}")
-async def delete_user(user_id: int, db: SessionDep):
-    await db.execute(delete(User).where(User.id == user_id))
-    await db.commit()
-    return {"message": f"user with id:{user_id} was deleted"}
+async def delete_user(user_id: int,
+                      current_user: User = Depends(get_oauth_user),
+                      service: UsersService = Depends(get_users_service)):
+    return await service.remove_user(user_id, current_user)

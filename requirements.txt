@@ -4,3 +4,9 @@ asyncpg==0.29.0
 pydantic==2.12.0
 SQLAlchemy==2.0.44
 uvicorn==0.37.0
+psycopg2-binary==2.9.11
+argon2-cffi==25.1.0
+pyjwt==2.10.1
+fastapi-sso==0.18.0
+python-dotenv==1.1.1
+python-multipart==0.0.20

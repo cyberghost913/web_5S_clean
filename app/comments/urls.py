@@ -1,33 +1,40 @@
-from fastapi import APIRouter
-from sqlalchemy import select, update, delete
-from ..database import SessionDep
-from .models import Comment
-from .schemas import CommentRead, CommentCreate
+from fastapi import APIRouter, Depends
+from typing import Annotated
+from ..users.models import User
+from .schemas import CommentRead, CommentCreate, CommentBase
+from .service import CommentService, get_comment_service
+from ..auth.depends import get_oauth_user
 
 router = APIRouter()
 
 @router.post("/", response_model=CommentRead)
-async def create_Comment(comment: CommentCreate, db: SessionDep):
-    new_comment = Comment(**comment.model_dump())
-    db.add(new_comment)
-    await db.commit()
-    await db.refresh(new_comment)
-    return new_comment
+async def create_comment(
+    comment: CommentCreate, 
+    current_user: Annotated[User, Depends(get_oauth_user)],
+    service: CommentService = Depends(get_comment_service)
+):
+    return await service.add_comment(comment, current_user.id) 
 
 @router.get("/", response_model=list[CommentRead])
-async def get_Comments(db: SessionDep):
-    comments = await db.execute(select(Comment))
-    return comments.scalars().all()
+async def read_comments(
+    _: Annotated[User, Depends(get_oauth_user)],
+    service: CommentService = Depends(get_comment_service)
+):
+    return await service.get_comments() 
 
 @router.put("/{comment_id}", response_model=CommentRead)
-async def edit_Comment(comment_id: int, comment_data: CommentCreate, db:SessionDep):
-    await db.execute(update(Comment).where(Comment.id == comment_id).values(**comment_data.model_dump()))
-    await db.commit()
-    result =  await db.execute(select(Comment).where(Comment.id == comment_id))
-    return result.scalar_one()
+async def update_comment(
+    comment_id: int, 
+    comment_data: CommentBase, 
+    current_user: Annotated[User, Depends(get_oauth_user)],
+    service: CommentService = Depends(get_comment_service)
+):
+    return await service.edit_comment(comment_id, comment_data, current_user)
 
 @router.delete("/{comment_id}")
-async def delete_Comment(comment_id: int, db: SessionDep):
-    await db.execute(delete(Comment).where(Comment.id == comment_id))
-    await db.commit()
-    return {"message": f"Comment with id:{comment_id} was deleted"}
+async def delete_comment(
+    comment_id: int, 
+    current_user: Annotated[User, Depends(get_oauth_user)],
+    service: CommentService = Depends(get_comment_service)
+):
+    return await service.remove_comment(comment_id, current_user)

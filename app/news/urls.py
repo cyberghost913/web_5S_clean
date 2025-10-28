@@ -1,35 +1,32 @@
-from fastapi import APIRouter
-from sqlalchemy import select, update, delete
-from ..database import SessionDep
-from .models import News
-from ..comments.models import Comment
-from .schemas import NewsCreate, NewsRead
+from fastapi import APIRouter, Depends
+from typing import Annotated
+from .schemas import NewsRead, NewsBase
+from ..auth.depends import get_oauth_user
+from ..users.models import User
+from .service import NewsService, get_news_service
 
 router = APIRouter()
 
 @router.post("/", response_model=NewsRead)
-async def create_News(news: NewsCreate, db: SessionDep):
-    new_news = News(**news.model_dump())
-    db.add(new_news)
-    await db.commit()
-    await db.refresh(new_news)
-    return new_news
+async def create_news(news: NewsBase,
+                      current_user: User = Depends(get_oauth_user),
+                      service: NewsService = Depends(get_news_service)):
+    return await service.add_news(news, current_user)
 
 @router.get("/", response_model=list[NewsRead])
-async def get_News(db: SessionDep):
-    news = await db.execute(select(News))
-    return news.scalars().all()
+async def read_news (_: Annotated[User, Depends(get_oauth_user)],
+                     service: NewsService = Depends(get_news_service)):
+    return await service.get_news()
 
 @router.put("/{news_id}", response_model=NewsRead)
-async def edit_News(news_id: int, news_data: NewsCreate, db:SessionDep):
-    await db.execute(update(News).where(News.id == news_id).values(**news_data.model_dump()))
-    await db.commit()
-    result = await db.execute(select(News).where(News.id == news_id))
-    return result.scalar_one()
+async def update_news(news_id: int,
+                      news_data: NewsBase,
+                      current_user: User = Depends(get_oauth_user),
+                      service: NewsService = Depends(get_news_service)):
+    return await service.edit_news(news_id, news_data, current_user)
 
 @router.delete("/{news_id}")
-async def delete_News(news_id: int, db: SessionDep):
-    await db.execute(delete(Comment).where(Comment.news_id == news_id))
-    await db.execute(delete(News).where(News.id == news_id))
-    await db.commit()
-    return {"message": f"News with id:{news_id} was deleted"}
+async def delete_news(news_id: int,
+                      current_user: User = Depends(get_oauth_user),
+                      service: NewsService = Depends(get_news_service)):
+    return await service.remove_news(news_id, current_user)

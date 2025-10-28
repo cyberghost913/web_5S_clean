@@ -5,12 +5,11 @@ from fastapi import UploadFile
 class NewsBase(BaseModel):
     header: str
     content: Dict[str, Any] | List[Any] | str
-    author_id: int
     cover: UploadFile | None = None
 
 class NewsCreate(NewsBase):
-    pass 
+    author_id: int
 
-class NewsRead(NewsBase):
+class NewsRead(NewsCreate):
     id: int
     model_config = ConfigDict(from_attributes=True)

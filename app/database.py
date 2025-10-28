@@ -15,9 +15,9 @@ async def get_db_session():
     async with AsyncSessionLocal() as session:
         try:
             yield session
+            await session.commit()
         except Exception as e:
-            print(e)
-        finally:
-            await session.close()
+            await session.rollback()
+            raise e
 
 SessionDep = Annotated[AsyncSession, Depends(get_db_session)]

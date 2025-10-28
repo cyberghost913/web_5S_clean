@@ -15,7 +15,7 @@ import json
 
 # revision identifiers, used by Alembic.
 revision: str = '8274af16d8b4'
-down_revision: Union[str, Sequence[str], None] = 'fdc9ad1bff5b'
+down_revision: Union[str, Sequence[str], None] = '3fca177ef5e7'
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
