@@ -1,13 +1,12 @@
 from fastapi import Depends
 from sqlalchemy import select, delete
 import json
-import uuid
-from datetime import datetime
 from ..database import get_db_session
 from .models import News
 from ..comments.models import Comment
 from ..auth.depends import check_author_permission, check_user_permission
 from ..add_redis import get_redis
+from ..add_logs import news_log
 
 class NewsService:
     def __init__(self, db = Depends(get_db_session), redis = Depends(get_redis)):
@@ -30,13 +29,8 @@ class NewsService:
     
     async def get_one_news(self, news_id):
         cached_news = await self.redis.get(f"news:{news_id}")
-
-        log_id = str(uuid.uuid4())
-        expire_seconds = 7 * 24 * 60 * 60  # 7 days
-
         if cached_news:
-            await self.redis.setex(f"log:{log_id}", expire_seconds,\
-                    f"news {news_id} was taken from redis cache at {datetime.now()}")
+            news_log(news_id, from_cache=True)
             return json.loads(cached_news)
         result = await self.db.execute(select(News).where(News.id == news_id))
         news = result.scalar_one_or_none()
@@ -49,8 +43,7 @@ class NewsService:
             "cover": news.cover,
             "author_id": news.author_id
         }
-        await self.redis.setex(f"log:{log_id}", expire_seconds,\
-                    f"news {news_id} was taken from database at {datetime.now()}")
+        news_log(news_id, from_cache=False)
         await self.redis.setex(f"news:{news_id}", 300, json.dumps(news_dict))
         return news
 

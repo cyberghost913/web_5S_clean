@@ -6,6 +6,7 @@ from datetime import datetime
 from .security import TOKEN_SECRET, TOKEN_ALGORITHM, validate_credentials
 from ..database import SessionDep
 from ..add_redis import get_redis
+from ..add_logs import user_log
 from typing import Annotated
 from sqlalchemy import select
 import jwt
@@ -71,14 +72,9 @@ async def get_oauth_user(
     except jwt.InvalidTokenError:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token")
     cached_user = await redis.get(f'user:{payload["username"]}')
-
-    log_id = str(uuid.uuid4())
-    expire_seconds = 7 * 24 * 60 * 60  # 7 days
-
     if cached_user:
         user = User(**json.loads(cached_user))
-        await redis.setex(f"log:{log_id}", expire_seconds,\
-                    f"info about user {user.username} was taken from redis cache at {datetime.now()}")
+        user_log(user.username, from_cache=True)
         return user
     result = await session.execute(select(DBUser).where(DBUser.username == payload["username"]))
     db_user = result.scalar_one_or_none()
@@ -92,8 +88,7 @@ async def get_oauth_user(
         "is_author": db_user.is_author
     }
     await redis.setex(f'user:{payload["username"]}', 3600, json.dumps(user_dict))
-    await redis.setex(f"log:{log_id}", expire_seconds,\
-                    f"info about user {user_dict['username']} was taken from database at {datetime.now()}")
+    user_log(user.username, from_cache=False)
     return User(**user_dict)
 
 async def get_oauth_admin(
