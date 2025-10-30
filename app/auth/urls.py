@@ -38,8 +38,3 @@ async def register_user(form_data: Annotated[OAuth2PasswordRequestForm, Depends(
 async def get_sessions(user: Annotated[User, Depends(get_oauth_user)],
                        service: AuthService = Depends(get_auth_service)):
     return await service.session_list(user)
-
-@router.get("/logs")
-async def get_logs(_: Annotated[User, Depends(get_oauth_admin)],
-                   service: AuthService = Depends(get_auth_service)):
-    return await service.log_list()

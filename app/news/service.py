@@ -44,7 +44,7 @@ class NewsService:
             "author_id": news.author_id
         }
         news_log(news_id, from_cache=False)
-        await self.redis.setex(f"news:{news_id}", 300, json.dumps(news_dict))
+        await self.redis.setex(f"news:{news_id}", 300, json.dumps(news_dict))  # ttl = 5 min
         return news
 
     async def edit_news(self, news_id, news_data, current_user):

@@ -1,9 +1,8 @@
 from fastapi import Depends, HTTPException, status
-from datetime import datetime, timezone, timedelta
 import uuid
 from sqlalchemy import select
 from ..database import get_db_session
-from .models import Session as DBSession
+from .models import Session as DBSession  # don't delete
 from ..users.models import User as DBUser
 from .schemas import AccessToken
 from .utils import create_access_token, create_refresh_token, hash_password
@@ -82,14 +81,6 @@ class AuthService:
         await self.db.commit()
         await self.db.refresh(db_user)
         return await self.give_access_token(db_user, request)
-    
-    async def log_list(self):
-        keys = await self.redis.keys("log:*")
-        logs = []
-        for key in keys:
-            data = await self.redis.get(key)
-            logs.append(f"{key} {data}")
-        return logs
         
 
 async def get_auth_service(service: AuthService = Depends()):

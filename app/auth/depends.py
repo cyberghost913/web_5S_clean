@@ -2,7 +2,6 @@ from fastapi import Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 from ..users.models import User as DBUser
 from .schemas import User, RefreshTokenRequest
-from datetime import datetime
 from .security import TOKEN_SECRET, TOKEN_ALGORITHM, validate_credentials
 from ..database import SessionDep
 from ..add_redis import get_redis
@@ -11,7 +10,6 @@ from typing import Annotated
 from sqlalchemy import select
 import jwt
 import json
-import uuid
 
 oauth = OAuth2PasswordBearer(tokenUrl="login")
 
@@ -88,7 +86,7 @@ async def get_oauth_user(
         "is_author": db_user.is_author
     }
     await redis.setex(f'user:{payload["username"]}', 3600, json.dumps(user_dict))
-    user_log(user.username, from_cache=False)
+    user_log(db_user.username, from_cache=False)
     return User(**user_dict)
 
 async def get_oauth_admin(
