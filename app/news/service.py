@@ -22,10 +22,33 @@ class NewsService:
         await self.db.commit()
         await self.db.refresh(new_news)
         return new_news
+    
+    async def add_news_to_cache(self, news):
+        news_dict = {
+            "id": news.id,
+            "header": news.header,
+            "content": news.content,
+            "cover": news.cover,
+            "author_id": news.author_id
+        }
+        news_log(news.id, from_cache=False)
+        await self.redis.setex(f"news:{news.id}", 300, json.dumps(news_dict))  # ttl = 5 min
 
     async def get_news(self):
+        in_cache = await self.redis.get("all:news")
+        if in_cache == "True":
+            news = []
+            async for key in self.redis.scan_iter("news:*"):
+                one_news = json.loads(await self.redis.get(key))
+                news_log(one_news['id'], from_cache=True)
+                news.append(one_news)
+            return news
         news = await self.db.execute(select(News))
-        return news.scalars().all()
+        news = news.scalars().all()
+        for i in news:
+            await self.add_news_to_cache(i)
+        await self.redis.setex("all:news", 300, "True")
+        return news
     
     async def get_one_news(self, news_id):
         cached_news = await self.redis.get(f"news:{news_id}")
@@ -36,15 +59,7 @@ class NewsService:
         news = result.scalar_one_or_none()
         if not news:
             return None
-        news_dict = {
-            "id": news.id,
-            "header": news.header,
-            "content": news.content,
-            "cover": news.cover,
-            "author_id": news.author_id
-        }
-        news_log(news_id, from_cache=False)
-        await self.redis.setex(f"news:{news_id}", 300, json.dumps(news_dict))  # ttl = 5 min
+        await self.add_news_to_cache(news)
         return news
 
     async def edit_news(self, news_id, news_data, current_user):
