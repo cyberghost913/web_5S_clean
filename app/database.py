@@ -4,9 +4,12 @@ from sqlalchemy.orm import sessionmaker
 from sqlalchemy.ext.declarative import declarative_base
 from typing import Annotated
 from fastapi import Depends
+import os
+from dotenv import load_dotenv
+load_dotenv()
 
-DATABASE_URL = "postgresql+asyncpg://user:admin@localhost:5433/webdev"
-DATABASE_SYNC_URL = "postgresql://user:admin@localhost:5433/webdev"
+DATABASE_URL = os.getenv("DATABASE_URL")
+DATABASE_SYNC_URL = os.getenv("DATABASE_SYNC_URL")
 
 engine = create_async_engine(DATABASE_URL)
 sync_engine = create_engine(DATABASE_SYNC_URL)
