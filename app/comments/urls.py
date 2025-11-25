@@ -20,7 +20,7 @@ async def create_comment(
 
 @router.get("/", response_model=list[CommentRead])
 async def read_comments(
-    _: Annotated[User, Depends(get_oauth_user)],
+    #_: Annotated[User, Depends(get_oauth_user)],
     service: CommentService = Depends(get_comment_service)
 ):
     return await service.get_comments() 

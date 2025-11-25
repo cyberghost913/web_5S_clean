@@ -14,13 +14,13 @@ async def create_news(news: NewsBase,
     return await service.add_news(news, current_user)
 
 @router.get("/", response_model=list[NewsRead])
-async def read_news(_: Annotated[User, Depends(get_oauth_user)],
+async def read_news(#_: Annotated[User, Depends(get_oauth_user)],
                     service: NewsService = Depends(get_news_service)):
     return await service.get_news()
 
 @router.get("/{news_id}", response_model=NewsRead)
 async def read_one_news(news_id: int,
-                        _: Annotated[User, Depends(get_oauth_user)],
+                        #_: Annotated[User, Depends(get_oauth_user)],
                         service: NewsService = Depends(get_news_service)):
     news = await service.get_one_news(news_id)
     if not news:
