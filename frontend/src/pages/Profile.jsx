@@ -1,5 +1,5 @@
 import { useAuth } from "../context/AuthContext.jsx";
-import { getSessions } from "../api/auth";
+import { getSessions } from "../api/auth.js";
 import { useEffect, useState } from "react";
 import "../styles/profile.css";
 

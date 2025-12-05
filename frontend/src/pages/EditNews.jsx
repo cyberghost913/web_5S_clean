@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import { fetchOneNews, updateNews } from "../api/news";
+import { fetchOneNews, updateNews } from "../api/news.js";
 import { useAuth } from "../context/AuthContext.jsx";
 
 export default function EditNews() {

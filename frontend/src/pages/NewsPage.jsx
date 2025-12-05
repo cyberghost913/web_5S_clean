@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import { fetchOneNews, deleteNews } from "../api/news";
-import { fetchComments, createComment, deleteComment } from "../api/comments";
+import { fetchOneNews, deleteNews } from "../api/news.js";
+import { fetchComments, createComment, deleteComment } from "../api/comments.js";
 import { useAuth } from "../context/AuthContext.jsx";
 import CommentList from "../components/CommentList.jsx";
 import CommentForm from "../components/CommentForm.jsx";

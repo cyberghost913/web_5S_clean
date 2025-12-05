@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { fetchNews } from "../api/news";
+import { fetchNews } from "../api/news.js";
 import { useNavigate } from "react-router-dom";
 import NewsList from "../components/NewsList.jsx";
 import { useAuth } from "../context/AuthContext.jsx";

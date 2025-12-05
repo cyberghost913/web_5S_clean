@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { createNews } from "../api/news";
+import { createNews } from "../api/news.js";
 import { useAuth } from "../context/AuthContext.jsx";
 
 export default function CreateNews() {
