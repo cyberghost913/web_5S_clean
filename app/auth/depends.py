@@ -81,7 +81,7 @@ async def get_oauth_user(
     user_dict = {
         "id": db_user.id,
         "username": db_user.username,
-        "is_active": db_user.is_active,
+        "is_author": db_user.is_author,
         "is_admin": db_user.is_admin,
         "is_author": db_user.is_author
     }

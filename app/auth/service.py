@@ -15,7 +15,7 @@ class AuthService:
         self.redis = redis
 
     async def give_access_token(self, user, request):
-        token = create_access_token(username=user.username, is_admin=user.is_admin, is_active=user.is_active, id=user.id)
+        token = create_access_token(username=user.username, is_admin=user.is_admin, is_author=user.is_author, id=user.id)
         refresh_token = create_refresh_token()
         user_agent = request.headers.get('user-agent')
         client_ip = request.client.host
