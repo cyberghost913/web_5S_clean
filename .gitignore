@@ -5,3 +5,5 @@ __pycache__/
 *.env
 redis_data/
 *.log
+logs/
+esdata/

@@ -7,6 +7,7 @@ from ..users.models import User as DBUser
 from .schemas import AccessToken
 from .utils import create_access_token, create_refresh_token, hash_password
 from ..add_redis import get_redis
+from ..metrics import USERS_REGISTERED
 
 
 class AuthService:
@@ -50,6 +51,7 @@ class AuthService:
         self.db.add(db_user)
         await self.db.commit()
         await self.db.refresh(db_user)
+        USERS_REGISTERED.inc()
         return db_user
     
     async def session_list(self, user):

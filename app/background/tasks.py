@@ -6,6 +6,7 @@ from celery.schedules import crontab
 from ..add_logs import send_email_log, weekly_report_log
 from sqlalchemy import text
 from datetime import datetime, timedelta
+from ..metrics import NOTIFICATION_SENT
 
 celery_app = Celery(
     'email_tasks',
@@ -53,7 +54,9 @@ def send_news_notification(self, email_list, fresh_news):
             redis.setex(key, 86400, "True")
             send_email_log(email, fresh_news['id'])
             email_send += 1
+            NOTIFICATION_SENT.labels(type='create', status='success').inc()
         except Exception as e:
+            NOTIFICATION_SENT.labels(type='create', status='fail').inc()
             print(f"Error {e} for {email}")
     return email_send
 
@@ -95,6 +98,8 @@ def weekly_notification(self):
                 redis.setex(key, 86400, "True")
                 weekly_report_log(email)
                 email_send += 1
+                NOTIFICATION_SENT.labels(type='weekly', status='success')
             except Exception as e:
+                NOTIFICATION_SENT.labels(type='weekly', status='error')
                 print(f"Error {e} for {email}")
     return email_send

@@ -10,6 +10,7 @@ from ..auth.depends import check_author_permission, check_user_permission
 from ..add_redis import get_redis
 from ..add_logs import news_log
 from ..background.tasks import send_news_notification
+from ..metrics import NEWS_CREATED
 
 class NewsService:
     def __init__(self, db=Depends(get_db_session), redis=Depends(get_redis)):
@@ -66,6 +67,7 @@ class NewsService:
         self.db.add(new_news)
         await self.db.commit()
         await self.db.refresh(new_news)
+        NEWS_CREATED.inc()
 
         resp = await self.serialize_news_obj(new_news)
 
