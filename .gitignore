@@ -7,3 +7,4 @@ redis_data/
 *.log
 logs/
 esdata/
+.*
